@@ -1,0 +1,22 @@
+[project]
+name = "clawhunt-3036-site-home-api"
+version = "1.0.0"
+description = "会员空间平台官网首页聚合读取接口"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.115.6",
+    "uvicorn==0.34.0",
+    "SQLAlchemy==2.0.36",
+    "alembic==1.14.0",
+    "pydantic==2.10.4",
+    "psycopg[binary]==3.2.3",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"

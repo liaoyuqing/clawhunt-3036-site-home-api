@@ -1,0 +1,14 @@
+﻿============================= test session starts =============================
+collecting ... collected 9 items
+
+tests/test_contract.py::test_sections_sorted_by_sort_order PASSED        [ 11%]
+tests/test_contract.py::test_event_whitelist_and_visibility PASSED       [ 22%]
+tests/test_contract.py::test_events_sorted_by_start_at_ascending PASSED  [ 33%]
+tests/test_contract.py::test_highlight_stats_takes_aggregate_value PASSED [ 44%]
+tests/test_contract.py::test_missing_stat_ref_degrades_section PASSED    [ 55%]
+tests/test_contract.py::test_activity_adapter_time_boundary PASSED       [ 66%]
+tests/test_contract.py::test_cache_headers_present PASSED                [ 77%]
+tests/test_contract.py::test_conditional_request_returns_304 PASSED      [ 88%]
+tests/test_contract.py::test_rate_limit_returns_429 PASSED               [100%]
+
+============================== 9 passed in 9.94s ==============================

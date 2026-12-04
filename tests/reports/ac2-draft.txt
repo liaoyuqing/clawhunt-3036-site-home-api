@@ -1,0 +1,11 @@
+﻿============================= test session starts =============================
+collecting ... collected 6 items
+
+tests/test_ac2_draft.py::test_draft_content_absent PASSED                [ 16%]
+tests/test_ac2_draft.py::test_published_version_is_served PASSED         [ 33%]
+tests/test_ac2_draft.py::test_newer_published_version_wins PASSED        [ 50%]
+tests/test_ac2_draft.py::test_draft_promoted_becomes_visible PASSED      [ 66%]
+tests/test_ac2_draft.py::test_no_published_version_returns_empty_sections PASSED [ 83%]
+tests/test_ac2_draft.py::test_draft_only_fields_never_leak PASSED        [100%]
+
+============================== 6 passed in 1.82s ==============================

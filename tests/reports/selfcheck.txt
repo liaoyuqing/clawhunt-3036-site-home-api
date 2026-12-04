@@ -1,0 +1,17 @@
+﻿[PASS] AC1 status | expected=200 | actual=200
+[PASS] AC1 degraded | expected=['featured_events'] | actual=['featured_events']
+[PASS] AC1 value is null | expected=None | actual=None
+[PASS] AC2 draft leaked | expected=0 | actual=0
+[PASS] AC2 draft_only_block present | expected=False | actual=False
+[PASS] AC3 body bytes | expected=< 51200 | actual=27735
+[PASS] AC3 base64 | expected=0 | actual=0
+[PASS] AC3 html | expected=0 | actual=0
+[PASS] AC3 section order | expected=ascending | actual=['hero_banner', 'featured_events', 'highlight_stats', 'member_logos', 'resource_cards', 'policy_news', 'service_cases', 'partner_network', 'space_scenes']
+[PASS] AC1 clean degraded | expected=[] | actual=[]
+[PASS] events count | expected=3 | actual=3
+[PASS] event keys | expected=['cover_url', 'event_type', 'id', 'start_at', 'title'] | actual=['cover_url', 'event_type', 'id', 'start_at', 'title']
+[PASS] cache etag | expected=W/"..." | actual=W/"0c2afe6639247294"
+[PASS] cache control | expected=present | actual=public, max-age=60, stale-while-revalidate=30
+[PASS] last modified | expected=present | actual=Fri, 04 Dec 2026 08:59:26 GMT
+[PASS] conditional get | expected=304 | actual=304
+{"SUMMARY": {"checks": 16, "failures": 0}}

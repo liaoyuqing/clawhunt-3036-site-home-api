@@ -1,0 +1,200 @@
+openapi: 3.0.3
+info:
+  title: 会员空间平台 · 官网首页聚合接口
+  version: 1.0.0
+  description: |
+    本文件是 GET /api/site/home 的对外契约，与 FastAPI 运行时生成的 /openapi.json 同源。
+    约定：
+    - 所有时间为带时区的 ISO 8601 时间戳；
+    - 金额字段一律以「分」存整数（unit=fen）；
+    - 图片只返回地址与宽高，不返回二进制、base64 或 HTML 片段；
+    - 任一下游失败只让该区块的 value 变 null，并把区块 key 记进 meta.degraded，整体仍返回 200。
+servers:
+  - url: https://portal-gateway.example-demo.test
+    description: 示例网关地址（部署时按客户环境替换）
+paths:
+  /api/site/home:
+    get:
+      summary: 读取已发布首页的聚合区块
+      operationId: readHome
+      parameters:
+        - name: site_id
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 36
+          description: 站点标识，缺省取服务端配置
+        - name: org_id
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 36
+          description: 组织标识，缺省与站点一致
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+          description: 客户端回传上次的 ETag，命中时返回 304 且响应体为空
+      responses:
+        "200":
+          description: 聚合成功或部分降级
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: 弱校验值，形如 W/"<16 位十六进制>"
+            Last-Modified:
+              schema:
+                type: string
+              description: 该版本页面的发布时间，HTTP 日期格式
+            Cache-Control:
+              schema:
+                type: string
+              description: public, max-age=60, stale-while-revalidate=30
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeResponse"
+        "304":
+          description: 内容未变化
+        "429":
+          description: 触发限流
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RateLimited"
+components:
+  schemas:
+    HomeResponse:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: object
+          required: [sections]
+          additionalProperties: false
+          properties:
+            sections:
+              type: array
+              description: 按 sort_order 升序排列的区块
+              items:
+                $ref: "#/components/schemas/HomeSection"
+        meta:
+          $ref: "#/components/schemas/HomeMeta"
+    HomeSection:
+      type: object
+      required: [id, key, type, title, sort_order, value]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        key:
+          type: string
+          description: 区块语义标识，如 featured_events、highlight_stats
+        type:
+          type: string
+        title:
+          type: string
+        sort_order:
+          type: integer
+        value:
+          description: 区块内容；null 表示该区块降级，前端跳过渲染
+          nullable: true
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    HomeMeta:
+      type: object
+      required: [page_id, page_slug, page_title, version, published_at, degraded, trimmed, generated_at]
+      additionalProperties: false
+      properties:
+        page_id:
+          type: string
+        page_slug:
+          type: string
+        page_title:
+          type: string
+        version:
+          type: integer
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        degraded:
+          type: array
+          description: 降级区块的 key，按区块顺序去重
+          items:
+            type: string
+        trimmed:
+          type: array
+          description: 因体积上限被裁剪的区块 key
+          items:
+            type: string
+        generated_at:
+          type: string
+          format: date-time
+    EventCard:
+      type: object
+      description: 活动模块公开查询的白名单字段，不包含 visibility、富文本描述等内部字段
+      required: [id, title, start_at, cover_url, event_type]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        start_at:
+          type: string
+          format: date-time
+        cover_url:
+          type: string
+        event_type:
+          type: string
+    StatItem:
+      type: object
+      required: [stat_ref, label, value, unit]
+      additionalProperties: false
+      properties:
+        stat_ref:
+          type: string
+        label:
+          type: string
+        value:
+          type: integer
+          description: 聚合值；金额类以「分」为单位
+        unit:
+          type: string
+          enum: [count, fen]
+    HomeImage:
+      type: object
+      required: [url, width, height]
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+    RateLimited:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum: [rate_limited]
+            message:
+              type: string
+            retry_after_seconds:
+              type: integer
