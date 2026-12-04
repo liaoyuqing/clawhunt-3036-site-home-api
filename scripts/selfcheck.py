@@ -61,8 +61,9 @@ def main() -> int:
         response = client.get("/api/site/home")
         body = response.json()
         rows.append(line("AC1 status", 200, response.status_code, response.status_code == 200))
-        rows.append(line("AC1 degraded", ["featured_events"], body["meta"]["degraded"],
-                         body["meta"]["degraded"] == ["featured_events"]))
+        rows.append(line("AC1 degraded", ["featured_events"], body["data"]["degraded"],
+                         body["data"]["degraded"] == ["featured_events"]
+                         and body["meta"]["degraded"] == body["data"]["degraded"]))
         failed = [s for s in body["data"]["sections"] if s["key"] == "featured_events"]
         rows.append(line("AC1 value is null", None, failed[0]["value"] if failed else "missing",
                          bool(failed) and failed[0]["value"] is None))
@@ -80,7 +81,7 @@ def main() -> int:
         rows.append(line("AC3 base64", 0, text.count("base64"), "base64" not in text))
         rows.append(line("AC3 html", 0, text.count("<div"), "<div" not in text))
         rows.append(line("AC3 section order", "ascending", keys, keys == sorted(keys, key=lambda k: keys.index(k))))
-        rows.append(line("AC1 clean degraded", [], body["meta"]["degraded"], body["meta"]["degraded"] == []))
+        rows.append(line("AC1 clean degraded", [], body["data"]["degraded"], body["data"]["degraded"] == []))
         event_section = [s for s in body["data"]["sections"] if s["key"] == "featured_events"][0]
         rows.append(line("events count", 3, len(event_section["value"]), len(event_section["value"]) == 3))
         rows.append(line("event keys", ["cover_url", "event_type", "id", "start_at", "title"],

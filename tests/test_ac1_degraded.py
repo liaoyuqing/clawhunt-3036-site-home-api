@@ -1,4 +1,4 @@
-"""AC1：活动 mock 抛异常时接口返回 200，且 meta.degraded 包含 featured_events。"""
+"""AC1：活动 mock 抛异常时接口返回 200，且 data.degraded 包含 featured_events。"""
 
 from __future__ import annotations
 
@@ -13,8 +13,10 @@ def test_activity_failure_keeps_200(client, provider):
 
     assert response.status_code == 200
     body = response.json()
-    assert "featured_events" in body["meta"]["degraded"]
-    assert body["meta"]["degraded"] == ["featured_events"]
+    assert "featured_events" in body["data"]["degraded"]
+    assert body["data"]["degraded"] == ["featured_events"]
+    # meta.degraded 为同值兼容镜像，两者必须一致。
+    assert body["meta"]["degraded"] == body["data"]["degraded"]
 
 
 def test_degraded_section_value_is_null_not_empty(client, provider):
@@ -67,6 +69,7 @@ def test_two_downstreams_keep_sort_order(client, provider):
 def test_degraded_is_empty_list_when_all_healthy(client):
     body = client.get("/api/site/home").json()
 
+    assert body["data"]["degraded"] == []
     assert body["meta"]["degraded"] == []
     assert all(item["value"] is not None for item in body["data"]["sections"])
 

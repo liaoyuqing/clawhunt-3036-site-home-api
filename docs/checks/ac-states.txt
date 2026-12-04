@@ -1,7 +1,7 @@
 # AC 状态对照：字段固定为 AC / 状态项 / 期望值 / 实测值 / 证据文件
 
 AC1 | HTTP 状态码 | 200 | 200 | tests/reports/ac1-degraded.txt
-AC1 | meta.degraded | ["featured_events"] | ["featured_events"] | tests/reports/ac1-degraded.txt
+AC1 | data.degraded | ["featured_events"] | ["featured_events"] | tests/reports/ac1-degraded.txt
 AC1 | featured_events.value | null | null | tests/reports/ac1-degraded.txt
 AC1 | 其余区块内容 | 与无故障时一致 | 一致 | tests/reports/ac1-degraded.txt
 AC1 | 双下游同时失败时 degraded 顺序 | ["featured_events","highlight_stats"] | ["featured_events","highlight_stats"] | tests/reports/ac1-degraded.txt
@@ -11,7 +11,7 @@ AC2 | 响应中 draft_only_block 区块 | 不存在 | 不存在 | tests/reports/
 AC2 | 生效版本号 | 3（已发布版本） | 3 | tests/reports/ac2-draft.txt
 AC2 | 草稿发布后可见 | draft_only_block 出现 | 出现 | tests/reports/ac2-draft.txt
 AC2 | 无已发布版本时 | 200 + 空 sections + degraded=[] | 200 + [] + [] | tests/reports/ac2-draft.txt
-AC3 | 响应体字节数 | < 51200 | 27735 | tests/reports/ac3-size.txt
+AC3 | 响应体字节数 | < 51200 | 27762 | tests/reports/ac3-size.txt
 AC3 | 序列化 JSON 长度 | < 51200 | < 51200 | tests/reports/ac3-size.txt
 AC3 | base64 片段出现次数 | 0 | 0 | tests/reports/ac3-size.txt
 AC3 | HTML 标签出现次数 | 0 | 0 | tests/reports/ac3-size.txt

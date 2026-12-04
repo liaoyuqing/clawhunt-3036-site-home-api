@@ -4,8 +4,8 @@
 1. 只读取 status='published' 的页面版本；同一 slug 取 published_at 最新的一版，
    draft 版本的行与区块在查询条件里就被排除，不会出现在任何响应分支。
 2. 每个区块的下游取值互相隔离：活动模块或统计聚合抛错，只把该区块值置 null 并把区块 key
-   记进 meta.degraded，其余区块照常返回，整体仍是 200。
-3. 序列化后按 trim_priority 从低到高裁剪，直到不超过体积上限；被裁的区块记进 meta.trimmed。
+   记进 data.degraded，其余区块照常返回，整体仍是 200。
+3. 序列化后按 trim_priority 从低到高裁剪，直到不超过体积上限；被裁的区块记进 data.trimmed。
 """
 
 from __future__ import annotations
@@ -77,13 +77,18 @@ class HomePayload:
     def to_document(self) -> dict[str, Any]:
         page = self.page
         return {
-            "data": {"sections": [item.to_document() for item in self.sections]},
+            "data": {
+                "sections": [item.to_document() for item in self.sections],
+                "degraded": self.degraded,
+                "trimmed": self.trimmed,
+            },
             "meta": {
                 "page_id": page.id if page else "",
                 "page_slug": page.slug if page else "",
                 "page_title": page.title if page else "",
                 "version": page.version if page else 0,
                 "published_at": page.published_at.isoformat() if page and page.published_at else None,
+                # 与 data.degraded / data.trimmed 同值的兼容镜像，供只在 meta 里读的旧客户端使用
                 "degraded": self.degraded,
                 "trimmed": self.trimmed,
                 "generated_at": self.generated_at.isoformat(),

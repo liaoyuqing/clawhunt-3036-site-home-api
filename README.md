@@ -1,7 +1,7 @@
 # 会员空间平台 · 官网首页聚合读取接口（S4-SITE-007）
 
 一次请求返回已发布首页的全部区块，按 `sort_order` 排序；某个下游失败时只让该区块的 `value` 变成
-`null` 并把区块 key 记进 `meta.degraded`，整个接口仍然返回 200。响应体压在上限内，图片只给地址与宽高。
+`null` 并把区块 key 记进 `data.degraded`，整个接口仍然返回 200。响应体压在上限内，图片只给地址与宽高。
 
 - 接口：`GET /api/site/home`
 - 技术栈：Python 3.11+ / FastAPI / SQLAlchemy 2 / Alembic / PostgreSQL 16（部署时）/ SQLite（本地与测试）
@@ -38,7 +38,7 @@ python -m app.cli report
 `report` 打印一行 JSON，形如：
 
 ```json
-{"sections": 9, "degraded": [], "trimmed": [], "bytes": 27735}
+{"sections": 9, "degraded": [], "trimmed": [], "bytes": 27762}
 ```
 
 部署环境用 Alembic 建表，DSN 只从环境变量读：
@@ -91,7 +91,9 @@ tests/reports/            各 AC 的实跑日志
       {"id": "...", "key": "featured_events", "type": "featured_events",
        "title": "近期活动", "sort_order": 20,
        "value": [{"id": "...", "title": "...", "start_at": "...", "cover_url": "...", "event_type": "..."}]}
-    ]
+    ],
+    "degraded": [],
+    "trimmed": []
   },
   "meta": {
     "page_id": "...", "page_slug": "home", "page_title": "...", "version": 3,
@@ -103,11 +105,12 @@ tests/reports/            各 AC 的实跑日志
 - **只读已发布版本**：查询条件固定 `status = 'published' AND deleted_at IS NULL`，同一
   `page_type` 按 `published_at DESC, version DESC` 取一版。draft 版本的行根本不出现在结果集里，
   因此它的区块与字段不可能泄漏到响应。
-- **没有已发布版本**：返回 200，`data.sections` 为空数组，`meta.degraded` 为空数组，不抛 404。
+- **没有已发布版本**：返回 200，`data.sections` 为空数组，`data.degraded` 为空数组，不抛 404。
 - **降级**：区块取值抛任何异常（活动模块超时、统计条目缺失等），该区块 `value` 置 `null`，
-  key 记进 `meta.degraded`，其余区块照常返回，HTTP 仍是 200。降级值为 `null`，不是 `{}` 或 `[]`。
+  key 记进 `data.degraded`，其余区块照常返回，HTTP 仍是 200。降级值为 `null`，不是 `{}` 或 `[]`。
+  `meta.degraded` 与 `data.degraded` 同值，供只读 `meta` 的旧客户端使用。
 - **体积**：序列化后超过 `SITE_MAX_RESPONSE_BYTES` 时，按区块 `trim_priority` 升序逐条裁剪，
-  被裁的区块 key 记进 `meta.trimmed`；每次裁剪都重新序列化，判定的是真实字节数。
+  被裁的区块 key 记进 `data.trimmed`（同 `meta.trimmed`）；每次裁剪都重新序列化，判定的是真实字节数。
 - **缓存头**：`ETag`（弱校验，响应体 sha256 前 16 位）、`Last-Modified`（该版本页面发布时间，
   截到秒）、`Cache-Control: public, max-age=60, stale-while-revalidate=30`；`If-None-Match` 命中回 304。
 - **限流**：固定窗口，按 `X-Forwarded-For` 第一段（缺省用连接地址）计数，超限返回 429 +
@@ -150,7 +153,7 @@ app/services/activity.py
 3. 在 `app/main.py` 的 `create_app` 里通过 `build_container(settings, activity_provider=<你的实现>)`
    替换 provider，路由与聚合逻辑不感知数据来源；
 4. 活动模块故障时抛 `ActivityUnavailable`（或任何异常），服务会自动降级为
-   `featured_events.value = null` + `meta.degraded = ["featured_events"]`，接口仍 200。
+   `featured_events.value = null` + `data.degraded = ["featured_events"]`（`meta.degraded` 同值），接口仍 200。
 
 时间比较一律用带时区的 `datetime`（`start_at > now`），不要按字符串比较：种子数据里
 `now = 09:00Z` 时，`09:00` 的场次被排除、`09:01` 起的三场按升序入选，用例

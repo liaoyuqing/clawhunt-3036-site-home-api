@@ -8,7 +8,7 @@ info:
     - 所有时间为带时区的 ISO 8601 时间戳；
     - 金额字段一律以「分」存整数（unit=fen）；
     - 图片只返回地址与宽高，不返回二进制、base64 或 HTML 片段；
-    - 任一下游失败只让该区块的 value 变 null，并把区块 key 记进 meta.degraded，整体仍返回 200。
+    - 任一下游失败只让该区块的 value 变 null，并把区块 key 记进 data.degraded，整体仍返回 200；meta.degraded 为同值兼容镜像。
 servers:
   - url: https://portal-gateway.example-demo.test
     description: 示例网关地址（部署时按客户环境替换）
@@ -79,7 +79,7 @@ components:
       properties:
         data:
           type: object
-          required: [sections]
+          required: [sections, degraded, trimmed]
           additionalProperties: false
           properties:
             sections:
@@ -87,6 +87,16 @@ components:
               description: 按 sort_order 升序排列的区块
               items:
                 $ref: "#/components/schemas/HomeSection"
+            degraded:
+              type: array
+              description: 降级区块的 key，按区块顺序去重；任一下游失败时该区块 value 为 null 并在此列出
+              items:
+                type: string
+            trimmed:
+              type: array
+              description: 因体积上限被裁剪的区块 key
+              items:
+                type: string
         meta:
           $ref: "#/components/schemas/HomeMeta"
     HomeSection:

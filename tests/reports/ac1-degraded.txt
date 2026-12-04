@@ -1,11 +1,2 @@
-﻿============================= test session starts =============================
-collecting ... collected 6 items
-
-tests/test_ac1_degraded.py::test_activity_failure_keeps_200 PASSED       [ 16%]
-tests/test_ac1_degraded.py::test_degraded_section_value_is_null_not_empty PASSED [ 33%]
-tests/test_ac1_degraded.py::test_other_sections_survive_activity_failure PASSED [ 50%]
-tests/test_ac1_degraded.py::test_two_downstreams_keep_sort_order PASSED  [ 66%]
-tests/test_ac1_degraded.py::test_degraded_is_empty_list_when_all_healthy PASSED [ 83%]
-tests/test_ac1_degraded.py::test_no_five_hundred_and_no_empty_object PASSED [100%]
-
-============================== 6 passed in 1.50s ==============================
+﻿......                                                                   [100%]
+6 passed, 21 deselected in 2.03s

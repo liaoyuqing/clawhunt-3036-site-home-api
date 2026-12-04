@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/site", tags=["site"])
     summary="读取已发布首页的聚合区块",
     response_description="按 sort_order 排列的区块，降级区块的 value 为 null",
     responses={
-        200: {"description": "聚合成功或部分降级；降级区块 value 为 null 且区块 key 列入 meta.degraded"},
+        200: {"description": "聚合成功或部分降级；降级区块 value 为 null 且区块 key 列入 data.degraded"},
         429: {"description": "触发限流，响应头带 Retry-After"},
     },
 )

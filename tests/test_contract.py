@@ -70,7 +70,7 @@ def test_missing_stat_ref_degrades_section(client):
         session.commit()
 
     body = client.get("/api/site/home").json()
-    assert "highlight_stats" in body["meta"]["degraded"]
+    assert "highlight_stats" in body["data"]["degraded"]
 
 
 def test_activity_adapter_time_boundary():
