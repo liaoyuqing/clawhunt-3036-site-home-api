@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.models.base import utcnow
@@ -264,7 +265,16 @@ def build_events(now=None) -> list[EventCard]:
     ]
 
 
+def reset_demo_data(session: Session) -> None:
+    """清掉本组织/站点下的示例数据，让种子脚本可重复执行（重复跑不撞唯一键）。"""
+
+    for model in (PageSectionItem, PageSection, SitePage, IndustryStatMetric):
+        session.execute(delete(model).where(model.org_id == ORG_ID, model.site_id == SITE_ID))
+    session.flush()
+
+
 def seed_all(session: Session) -> dict[str, object]:
+    reset_demo_data(session)
     published = build_published_page(session)
     draft = build_draft_page(session, published)
     build_stats(session)

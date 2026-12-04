@@ -10,8 +10,8 @@
 [PASS] AC1 clean degraded | expected=[] | actual=[]
 [PASS] events count | expected=3 | actual=3
 [PASS] event keys | expected=['cover_url', 'event_type', 'id', 'start_at', 'title'] | actual=['cover_url', 'event_type', 'id', 'start_at', 'title']
-[PASS] cache etag | expected=W/"..." | actual=W/"3827c0618a9448b2"
+[PASS] cache etag | expected=W/"..." | actual=W/"bbbaa04056358310"
 [PASS] cache control | expected=present | actual=public, max-age=60, stale-while-revalidate=30
-[PASS] last modified | expected=present | actual=Fri, 04 Dec 2026 09:37:10 GMT
+[PASS] last modified | expected=present | actual=Fri, 04 Dec 2026 10:29:57 GMT
 [PASS] conditional get | expected=304 | actual=304
 {"SUMMARY": {"checks": 16, "failures": 0}}

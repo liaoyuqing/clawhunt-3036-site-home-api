@@ -41,6 +41,10 @@ python -m app.cli report
 {"sections": 9, "degraded": [], "trimmed": [], "bytes": 27762}
 ```
 
+`seed` 会先清空本组织/站点下的示例数据再写入，因此可以重复执行，不会因唯一键冲突失败；`report` 内部同样按「先重置再种子」的方式取数，清空后连续跑多次结果一致。
+
+生成的 `site_home.db` 是本地运行产物，由 `init-db` 按需创建，已在 `.gitignore` 中忽略，不进版本库；正式环境用下面的 Alembic 迁移，DSN 从 `SITE_DATABASE_URL` 读。
+
 部署环境用 Alembic 建表，DSN 只从环境变量读：
 
 ```bash

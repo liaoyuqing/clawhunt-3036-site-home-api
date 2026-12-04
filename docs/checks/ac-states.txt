@@ -2,6 +2,7 @@
 
 AC1 | HTTP 状态码 | 200 | 200 | tests/reports/ac1-degraded.txt
 AC1 | data.degraded | ["featured_events"] | ["featured_events"] | tests/reports/ac1-degraded.txt
+AC1 | meta.degraded（data 的同值镜像） | ["featured_events"] | ["featured_events"] | tests/reports/ac1-degraded.txt
 AC1 | featured_events.value | null | null | tests/reports/ac1-degraded.txt
 AC1 | 其余区块内容 | 与无故障时一致 | 一致 | tests/reports/ac1-degraded.txt
 AC1 | 双下游同时失败时 degraded 顺序 | ["featured_events","highlight_stats"] | ["featured_events","highlight_stats"] | tests/reports/ac1-degraded.txt

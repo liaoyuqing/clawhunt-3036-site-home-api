@@ -1,7 +1,16 @@
+# Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+venv/
+
+# 本地运行产物：SQLite 库由 init-db 在运行时生成，绝不入库
 *.db
+*.db-journal
+*.sqlite
 *.sqlite3
+site_home.db
+
+# 本地配置
 .env
