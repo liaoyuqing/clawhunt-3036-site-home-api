@@ -8,7 +8,17 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, JSON, String, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import AuditMixin, Base, new_id
@@ -69,6 +79,9 @@ class PageSectionItem(AuditMixin, Base):
         ForeignKey("page_section.id", ondelete="CASCADE"), nullable=False, index=True
     )
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    payload: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    # 卡片内容：PostgreSQL 16 上落成 jsonb，离线自检用的 SQLite 走通用 JSON
+    payload: Mapped[dict[str, Any]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=False, default=dict
+    )
 
     section: Mapped[PageSection] = relationship(back_populates="items", lazy="raise")

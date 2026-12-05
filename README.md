@@ -4,7 +4,9 @@
 `null` 并把区块 key 记进 `data.degraded`，整个接口仍然返回 200。响应体压在上限内，图片只给地址与宽高。
 
 - 接口：`GET /api/site/home`
-- 技术栈：Python 3.11+ / FastAPI / SQLAlchemy 2 / Alembic / PostgreSQL 16（部署时）/ SQLite（本地与测试）
+- 技术栈：Python 3.11+ / FastAPI / SQLAlchemy 2 / Alembic / PostgreSQL 16（订单验证环境）
+- 验证环境：**PostgreSQL 16 + Alembic 迁移链建表**，全部用例在该库上执行，原始输出见 `docs/checks/`
+- SQLite 只用于没有数据库时的离线自检（`scripts/selfcheck.py --offline-sqlite`），**不是订单验证环境**
 - 交付物对应：接口代码、活动查询 mock 适配器、pytest 测试、OpenAPI 文档、本 README（含对接点）
 
 ## 一、依赖与运行环境
@@ -15,47 +17,59 @@
 | FastAPI | 0.115.6 |
 | SQLAlchemy | 2.0.36（2.x 声明式，`Mapped[]` 注解） |
 | Alembic | 1.14.0 |
-| 数据库 | 本地/测试 SQLite（进程序列化即可）；部署 PostgreSQL 16，驱动 `psycopg` 3.2.3 |
+| 数据库 | PostgreSQL 16（实测 16.16），驱动 `psycopg` 3.2.3；表结构由 Alembic 迁移创建 |
 | 测试 | pytest 8.4.2 + httpx 0.27.2（`TestClient` 走 ASGI，不需要起端口） |
 
-安装与自检：
+安装与验证（连接串只从环境变量读，仓库内不含任何口令）：
 
 ```bash
 python -m pip install -r requirements.txt
-python -m pytest -q
+export SITE_DATABASE_URL="postgresql+psycopg://<用户>:<口令>@<主机>:<端口>/<库>"
+python -m alembic upgrade head          # 建表：唯一入口，先迁移再跑用例
+python -m pytest -q                     # 全部用例直接跑在 PostgreSQL 16 上
 ```
 
-预期输出：`27 passed`（用例分布见第五节 AC 对照表）。
+预期输出：`38 passed`（用例分布见第六节 AC 对照表）。`SITE_DATABASE_URL` 缺失、或 scheme 不是
+`postgresql`/`postgres` 时，`app.config.resolve_database_url()` 直接抛 `DatabaseUrlError`，
+**不会回落 SQLite**；用例层面 `tests/test_env_postgres.py` 固定了这条规则。
 
-建表与种子数据（默认写当前目录下的 SQLite 文件，可用 `SITE_DATABASE_URL` 换成 PostgreSQL）：
+表结构只能由迁移创建，应用不自行建表：
 
 ```bash
-python -m app.cli init-db
-python -m app.cli seed
-python -m app.cli report
+python -m alembic upgrade head      # 建表（0001_site_home）
+python -m app.cli check-schema      # 核对表清单与 alembic_version，应为 0001_site_home
+python -m app.cli seed              # 写入虚构种子数据
+python -m app.cli report            # 打印区块数、降级项与序列化字节数
 ```
 
-`report` 打印一行 JSON，形如：
+`check-schema` 与 `report` 打印一行 JSON，形如：
 
 ```json
-{"sections": 9, "degraded": [], "trimmed": [], "bytes": 27762}
+{"tables": ["alembic_version", "industry_stat_metric", "page_section", "page_section_item", "site_page"], "alembic_version": "0001_site_home", "expected_version": "0001_site_home", "ok": true}
+{"sections": 9, "degraded": [], "trimmed": [], "bytes": 27774, "database": "postgresql"}
 ```
 
 `seed` 会先清空本组织/站点下的示例数据再写入，因此可以重复执行，不会因唯一键冲突失败；`report` 内部同样按「先重置再种子」的方式取数，清空后连续跑多次结果一致。
 
-生成的 `site_home.db` 是本地运行产物，由 `init-db` 按需创建，已在 `.gitignore` 中忽略，不进版本库；正式环境用下面的 Alembic 迁移，DSN 从 `SITE_DATABASE_URL` 读。
+建表命令里没有 `init-db`：表结构与 `alembic/versions/0001_site_home.py` 是同一份事实，重复一套
+`create_all` 只会让「表是不是迁移建的」无法回答。仓库不携带任何数据库文件，`.gitignore` 忽略
+`*.db` / `*.sqlite*`。
 
-部署环境用 Alembic 建表，DSN 只从环境变量读：
+没有可用的 PostgreSQL 时，可以跑离线自检（内存 SQLite，只自查行为面，**不覆盖迁移链**）：
 
 ```bash
-python -m alembic upgrade head
+python scripts/selfcheck.py --offline-sqlite
 ```
+
+输出首行为 `MODE=offline-sqlite（离线自检，SQLite 内存库，不是订单验证环境，不覆盖 Alembic 迁移链）`。
 
 ### 环境变量（配置只从环境变量读取，仓库内不含任何口令）
 
 | 变量 | 缺省 | 作用 |
 | --- | --- | --- |
-| `SITE_DATABASE_URL` | `sqlite+pysqlite:///./site_home.db` | 数据库 DSN |
+| `SITE_DATABASE_URL` | 无（必填） | PostgreSQL 16 连接串；缺失或非 PostgreSQL 直接报错 |
+
+起服务：`uvicorn app.main:app --host <地址> --port <端口>`（`app` 是惰性属性，取用时才读环境变量）。
 | `SITE_DEFAULT_ORG_ID` | 空（缺省与 site 相同） | 未传 `org_id` 时使用的组织 |
 | `SITE_DEFAULT_SITE_ID` | `site-demo-hub` | 未传 `site_id` 时使用的站点 |
 | `SITE_MAX_RESPONSE_BYTES` | `51200` | 响应体上限，超限按区块裁剪 |
@@ -76,11 +90,13 @@ app/
   middleware/rate_limit.py     固定窗口限流与 429
   models/                   site_page / page_section / page_section_item / industry_stat_metric
   seed.py                   虚构种子数据（含 draft 与 published 两版同在）
-alembic/versions/0001_site_home.py  建表迁移
+alembic/versions/0001_site_home.py  建表迁移（表结构的唯一来源）
 docs/openapi-home.yaml    对外接口契约
 docs/checks/ac-states.txt AC 状态对照（机器可读）
-scripts/selfcheck.py      不依赖 pytest 的自检脚本
-tests/                    pytest 用例（AC1 / AC2 / AC3 / 契约）
+docs/checks/postgres-16-select-version.txt  PostgreSQL 16 运行记录：select version() 原始输出
+docs/checks/pytest-postgres16.txt           PostgreSQL 16 运行记录：pytest 原始输出（raw）
+scripts/selfcheck.py      不依赖 pytest 的自检脚本（默认 PostgreSQL，--offline-sqlite 为离线自检）
+tests/                    pytest 用例（AC1 / AC2 / AC3 / 契约 / 验证环境）
 tests/reports/            各 AC 的实跑日志
 ```
 
@@ -133,7 +149,7 @@ tests/reports/            各 AC 的实跑日志
      响应体，否则 ETag 每次都变，客户端永远命中不了 304。新版本发布后 `published_at` 变，ETag 自动变。
 2. **限流中间件**：`app/middleware/rate_limit.py` 的 `RateLimitMiddleware` + `FixedWindowRateLimiter`。
    - 阈值与窗口来自环境变量，与 S4-SITE-002 对齐即可共享同一套配额口径。
-   - 进程内字典实现用于本地与测试；多实例部署时把 `FixedWindowRateLimiter` 换成同签名的 Redis 实现，
+   - 进程内字典实现用于验证环境与本地；多实例部署时把 `FixedWindowRateLimiter` 换成同签名的 Redis 实现，
      中间件构造参数与 429 响应结构保持不变——这是与 S4-SITE-002 约定的稳定边界。
    - `/healthz`、`/docs`、`/openapi.json` 不计入限流。
 3. **未实现部分**：本单按需求「复用 S4-SITE-002 的缓存头与限流」以接口桩实现（中间件模块 + 桩替身），
@@ -171,14 +187,19 @@ app/services/activity.py
 | AC2 | 首页为 draft 状态时不返回该版本内容 | `tests/test_ac2_draft.py`（6 条） | `tests/reports/ac2-draft.txt` |
 | AC3 | 种子数据下响应体小于 50KB | `tests/test_ac3_size.py`（6 条） | `tests/reports/ac3-size.txt` |
 | 契约 | 区块顺序、活动白名单、统计取值、缓存头、限流 | `tests/test_contract.py`（9 条） | `tests/reports/contract.txt` |
+| 验证环境 | 表由 Alembic 迁移建出、库为 PostgreSQL 16、payload 为 jsonb、缺 DSN 或非 PG 直接报错 | `tests/test_env_postgres.py`（11 条） | `docs/checks/pytest-postgres16.txt` |
 
-复跑单组用例：
+全部用例都跑在 PostgreSQL 16 上：`tests/conftest.py` 在会话开始时执行 `alembic upgrade head`，
+用例前 `TRUNCATE` 业务表，**没有任何 `create_all` 建表路径**。
+
+复跑单组用例（同样需要先导出 `SITE_DATABASE_URL`）：
 
 ```bash
 python -m pytest tests/test_ac1_degraded.py -v
 python -m pytest tests/test_ac2_draft.py -v
 python -m pytest tests/test_ac3_size.py -v
 python -m pytest tests/test_contract.py -v
+python -m pytest tests/test_env_postgres.py -v
 ```
 
 ## 七、数据与保密
@@ -190,5 +211,7 @@ python -m pytest tests/test_contract.py -v
 ## 八、已知边界
 
 - 活动模块为 mock，真实联调需在对方接口就绪后替换 provider（见第五节）。
-- 限流为进程内固定窗口，多实例部署需换 Redis 实现（见第四节）。
+- 限流为进程内固定窗口，多实例部署需换 Redis 实现（见第四节）；用例把窗口配额压到 3 次来验证
+  429 语义，真实配额 600 次 / 60 秒打在 PostgreSQL 上会跨窗口，与限流实现无关。
+- 迁移链只到 `0001_site_home`，后续表结构变更按 Alembic 追加版本，不改这份基线。
 - 体积裁剪按区块 `trim_priority` 升序裁条目；单条超长内容应在写入侧限制，不靠接口层兜底。

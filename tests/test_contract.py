@@ -107,12 +107,13 @@ def test_conditional_request_returns_304(client):
     assert second.content == b""
 
 
-def test_rate_limit_returns_429(client):
-    limiter = client.app.state.container.settings
-    for _ in range(limiter.rate_limit):
-        client.get("/api/site/home")
+def test_rate_limit_returns_429(tiny_limit_client):
+    # 配额被夹具压到 3 次窗口，语义与生产一致：超限返回 429 + Retry-After
+    limit = tiny_limit_client.app.state.container.settings.rate_limit
+    for _ in range(limit):
+        tiny_limit_client.get("/api/site/home")
 
-    blocked = client.get("/api/site/home")
+    blocked = tiny_limit_client.get("/api/site/home")
 
     assert blocked.status_code == 429
     assert blocked.json()["error"]["code"] == "rate_limited"

@@ -1,4 +1,8 @@
 # AC 状态对照：字段固定为 AC / 状态项 / 期望值 / 实测值 / 证据文件
+# 验证环境：PostgreSQL 16（实测 16.16）+ Alembic 迁移链建表；原始输出见
+#   docs/checks/postgres-16-select-version.txt
+#   docs/checks/pytest-postgres16.txt
+#   docs/checks/dsn-guard.txt
 
 AC1 | HTTP 状态码 | 200 | 200 | tests/reports/ac1-degraded.txt
 AC1 | data.degraded | ["featured_events"] | ["featured_events"] | tests/reports/ac1-degraded.txt
@@ -12,7 +16,7 @@ AC2 | 响应中 draft_only_block 区块 | 不存在 | 不存在 | tests/reports/
 AC2 | 生效版本号 | 3（已发布版本） | 3 | tests/reports/ac2-draft.txt
 AC2 | 草稿发布后可见 | draft_only_block 出现 | 出现 | tests/reports/ac2-draft.txt
 AC2 | 无已发布版本时 | 200 + 空 sections + degraded=[] | 200 + [] + [] | tests/reports/ac2-draft.txt
-AC3 | 响应体字节数 | < 51200 | 27762 | tests/reports/ac3-size.txt
+AC3 | 响应体字节数 | < 51200 | 27774 | tests/reports/ac3-size.txt
 AC3 | 序列化 JSON 长度 | < 51200 | < 51200 | tests/reports/ac3-size.txt
 AC3 | base64 片段出现次数 | 0 | 0 | tests/reports/ac3-size.txt
 AC3 | HTML 标签出现次数 | 0 | 0 | tests/reports/ac3-size.txt
@@ -25,3 +29,11 @@ AC3 | 裁剪到 4096 字节后 | <= 4096 且 trimmed 非空 | <= 4096 且 trimme
 契约 | ETag / Last-Modified / Cache-Control | 三者均存在 | 三者均存在 | tests/reports/contract.txt
 契约 | If-None-Match 命中 | 304 且空体 | 304 且空体 | tests/reports/contract.txt
 契约 | 超限请求 | 429 + Retry-After | 429 + Retry-After | tests/reports/contract.txt
+环境 | 数据库版本 | PostgreSQL 16 | PostgreSQL 16.16 | docs/checks/postgres-16-select-version.txt
+环境 | 迁移版本 alembic_version | 0001_site_home | 0001_site_home | docs/checks/postgres-16-select-version.txt
+环境 | 表清单 | alembic_version / industry_stat_metric / page_section / page_section_item / site_page | 一致 | docs/checks/postgres-16-select-version.txt
+环境 | page_section_item.payload 列类型 | jsonb | jsonb | docs/checks/pytest-postgres16.txt
+环境 | 缺 SITE_DATABASE_URL | 直接报错，不回落 SQLite | DatabaseUrlError，EXIT=1 | docs/checks/dsn-guard.txt
+环境 | scheme 非 postgresql/postgres | 直接报错，不回落 SQLite | DatabaseUrlError，EXIT=1 | docs/checks/dsn-guard.txt
+环境 | 用例执行库 | PostgreSQL 16（表由 Alembic 建） | 38 passed | docs/checks/pytest-postgres16.txt
+环境 | SQLite 的角色 | 仅离线自检，非订单验证环境 | scripts/selfcheck.py --offline-sqlite | tests/reports/selfcheck.txt

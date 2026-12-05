@@ -1,4 +1,13 @@
-"""数据库连接与 Session 工厂。"""
+"""数据库连接与 Session 工厂。
+
+数据库角色分工（订单统一技术约定是 PostgreSQL 16 + Alembic）：
+
+- **验证与部署**：PostgreSQL 16。表结构由 `alembic upgrade head` 建出（见
+  `alembic/versions/0001_site_home.py`），应用不自行建表。连接串只从环境变量
+  `SITE_DATABASE_URL` 读取，缺变量或非 PostgreSQL 直接报错，不回落 SQLite。
+- **离线自检**：`scripts/selfcheck.py` 显式传入 `sqlite+pysqlite:///:memory:`，
+  仅用于没有数据库时的快速自查，**不是订单验证环境**，也不覆盖迁移链。
+"""
 
 from __future__ import annotations
 
@@ -10,7 +19,11 @@ from app.config import get_settings
 
 
 def build_engine(database_url: str | None = None, *, echo: bool = False) -> Engine:
-    """按 DSN 建 Engine；SQLite 用于本地与测试，PostgreSQL 16 用于部署。"""
+    """按 DSN 建 Engine。
+
+    不传 `database_url` 时走 `get_settings()`，即只有 PostgreSQL 16 连接串能通过；
+    SQLite 分支仅供 `scripts/selfcheck.py` 的离线自检显式传入。
+    """
 
     url = database_url or get_settings().database_url
     is_sqlite = url.startswith("sqlite")

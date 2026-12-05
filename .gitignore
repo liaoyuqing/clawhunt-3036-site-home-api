@@ -5,7 +5,7 @@ __pycache__/
 .venv/
 venv/
 
-# 本地运行产物：SQLite 库由 init-db 在运行时生成，绝不入库
+# 本地运行产物：数据库文件绝不入库（表结构只由 Alembic 迁移创建）
 *.db
 *.db-journal
 *.sqlite

@@ -1,0 +1,15 @@
+Connection string guard for order S4-SITE-007.
+Rule: the verification environment is PostgreSQL 16. A missing SITE_DATABASE_URL or a
+non-PostgreSQL scheme is a hard error - there is no silent SQLite fallback.
+
+$ SITE_DATABASE_URL unset
+  app.config.DatabaseUrlError: SITE_DATABASE_URL 未设置：本单验证环境固定为 PostgreSQL 16，请先导出该变量再运行；不提供 SQLite 回落。
+  EXIT=1
+
+$ SITE_DATABASE_URL=sqlite+pysqlite:///:memory:
+  app.config.DatabaseUrlError: SITE_DATABASE_URL 的 scheme 是 sqlite+pysqlite，不是 PostgreSQL：本单验证环境固定为 PostgreSQL 16（scheme 需为 postgresql 或 postgres），不提供 SQLite 回落。
+  EXIT=1
+
+$ SITE_DATABASE_URL=mysql+pymysql://... (MySQL)
+  app.config.DatabaseUrlError: SITE_DATABASE_URL 的 scheme 是 mysql+pymysql，不是 PostgreSQL：本单验证环境固定为 PostgreSQL 16（scheme 需为 postgresql 或 postgres），不提供 SQLite 回落。
+  EXIT=1

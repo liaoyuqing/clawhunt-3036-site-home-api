@@ -1,0 +1,48 @@
+Raw pytest output, executed against PostgreSQL 16 (connection string from SITE_DATABASE_URL).
+Schema created by alembic upgrade head before the run.
+
+$ python -m pytest --no-header -p no:cacheprovider -v
+============================= test session starts =============================
+collecting ... collected 38 items
+
+tests/test_ac1_degraded.py::test_activity_failure_keeps_200 PASSED       [  2%]
+tests/test_ac1_degraded.py::test_degraded_section_value_is_null_not_empty PASSED [  5%]
+tests/test_ac1_degraded.py::test_other_sections_survive_activity_failure PASSED [  7%]
+tests/test_ac1_degraded.py::test_two_downstreams_keep_sort_order PASSED  [ 10%]
+tests/test_ac1_degraded.py::test_degraded_is_empty_list_when_all_healthy PASSED [ 13%]
+tests/test_ac1_degraded.py::test_no_five_hundred_and_no_empty_object PASSED [ 15%]
+tests/test_ac2_draft.py::test_draft_content_absent PASSED                [ 18%]
+tests/test_ac2_draft.py::test_published_version_is_served PASSED         [ 21%]
+tests/test_ac2_draft.py::test_newer_published_version_wins PASSED        [ 23%]
+tests/test_ac2_draft.py::test_draft_promoted_becomes_visible PASSED      [ 26%]
+tests/test_ac2_draft.py::test_no_published_version_returns_empty_sections PASSED [ 28%]
+tests/test_ac2_draft.py::test_draft_only_fields_never_leak PASSED        [ 31%]
+tests/test_ac3_size.py::test_seed_response_under_limit PASSED            [ 34%]
+tests/test_ac3_size.py::test_serialized_json_length_under_limit PASSED   [ 36%]
+tests/test_ac3_size.py::test_no_base64_or_html_payload PASSED            [ 39%]
+tests/test_ac3_size.py::test_images_only_carry_url_and_dimensions PASSED [ 42%]
+tests/test_ac3_size.py::test_summaries_are_truncated PASSED              [ 44%]
+tests/test_ac3_size.py::test_trimming_keeps_body_under_limit PASSED      [ 47%]
+tests/test_contract.py::test_sections_sorted_by_sort_order PASSED        [ 50%]
+tests/test_contract.py::test_event_whitelist_and_visibility PASSED       [ 52%]
+tests/test_contract.py::test_events_sorted_by_start_at_ascending PASSED  [ 55%]
+tests/test_contract.py::test_highlight_stats_takes_aggregate_value PASSED [ 57%]
+tests/test_contract.py::test_missing_stat_ref_degrades_section PASSED    [ 60%]
+tests/test_contract.py::test_activity_adapter_time_boundary PASSED       [ 63%]
+tests/test_contract.py::test_cache_headers_present PASSED                [ 65%]
+tests/test_contract.py::test_conditional_request_returns_304 PASSED      [ 68%]
+tests/test_contract.py::test_rate_limit_returns_429 PASSED               [ 71%]
+tests/test_env_postgres.py::test_database_url_is_postgres PASSED         [ 73%]
+tests/test_env_postgres.py::test_missing_env_is_rejected PASSED          [ 76%]
+tests/test_env_postgres.py::test_non_postgres_url_is_rejected[sqlite+pysqlite:///:memory:] PASSED [ 78%]
+tests/test_env_postgres.py::test_non_postgres_url_is_rejected[mysql+pymysql://u:p@db:3306/site] PASSED [ 81%]
+tests/test_env_postgres.py::test_tables_created_by_migration PASSED      [ 84%]
+tests/test_env_postgres.py::test_alembic_version_is_head PASSED          [ 86%]
+tests/test_env_postgres.py::test_server_is_postgresql_16 PASSED          [ 89%]
+tests/test_env_postgres.py::test_unified_audit_columns_present PASSED    [ 92%]
+tests/test_env_postgres.py::test_payload_column_is_jsonb PASSED          [ 94%]
+tests/test_env_postgres.py::test_site_page_unique_scope_version PASSED   [ 97%]
+tests/test_env_postgres.py::test_status_check_constraint_applies PASSED  [100%]
+
+============================= 38 passed in 45.57s =============================
+EXIT=0

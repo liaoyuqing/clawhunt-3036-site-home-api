@@ -13,6 +13,7 @@ Create Date: 2026-12-04
 from __future__ import annotations
 
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision = "0001_site_home"
@@ -69,7 +70,7 @@ def upgrade() -> None:
             "section_id", sa.String(36), sa.ForeignKey("page_section.id", ondelete="CASCADE"), nullable=False
         ),
         sa.Column("sort_order", sa.Integer(), nullable=False, server_default="0"),
-        sa.Column("payload", sa.JSON(), nullable=False),
+        sa.Column("payload", postgresql.JSONB(), nullable=False),
         *AUDIT_COLUMNS,
     )
     op.create_index("ix_page_section_item_section_sort", "page_section_item", ["section_id", "sort_order"])

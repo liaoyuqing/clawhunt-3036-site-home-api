@@ -48,4 +48,14 @@ def create_app(
     return app
 
 
-app = create_app()
+def __getattr__(name: str) -> object:
+    """惰性 ASGI 入口：`uvicorn app.main:app` 照旧可用。
+
+    模块导入本身不读环境变量，所以离线自检（`scripts/selfcheck.py --offline-sqlite`）
+    可以在没有 `SITE_DATABASE_URL` 的机器上导入 `create_app` 而不被连接串守卫拦住；
+    真正取到 `app` 属性时才装配，届时缺失连接串仍按约定报错。
+    """
+
+    if name == "app":
+        return create_app()
+    raise AttributeError(name)

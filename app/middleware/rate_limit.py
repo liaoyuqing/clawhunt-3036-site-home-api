@@ -3,7 +3,7 @@
 与 S4-SITE-002 的对接点：同样的 429 语义与 Retry-After，窗口按客户端标识（优先 X-Forwarded-For
 第一段，缺省用连接地址）计数，阈值为 SITE_RATE_LIMIT 次 / SITE_RATE_LIMIT_WINDOW_SECONDS 秒。
 
-进程内实现用于本地与测试；部署时把 FixedWindowRateLimiter 换成 Redis 版本即可，
+进程内实现用于验证环境与本地；部署时把 FixedWindowRateLimiter 换成 Redis 版本即可，
 中间件的构造参数与 429 响应结构不变，这是与 S4-SITE-002 共享的约定。
 """
 
