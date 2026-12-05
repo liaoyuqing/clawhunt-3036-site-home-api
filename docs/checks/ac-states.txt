@@ -3,6 +3,7 @@
 #   docs/checks/postgres-16-select-version.txt
 #   docs/checks/pytest-postgres16.txt
 #   docs/checks/dsn-guard.txt
+#   docs/checks/offline-selfcheck-sqlite.txt（离线自检：SQLite 文件库，表同样由迁移链建出）
 
 AC1 | HTTP 状态码 | 200 | 200 | tests/reports/ac1-degraded.txt
 AC1 | data.degraded | ["featured_events"] | ["featured_events"] | tests/reports/ac1-degraded.txt
@@ -36,4 +37,6 @@ AC3 | 裁剪到 4096 字节后 | <= 4096 且 trimmed 非空 | <= 4096 且 trimme
 环境 | 缺 SITE_DATABASE_URL | 直接报错，不回落 SQLite | DatabaseUrlError，EXIT=1 | docs/checks/dsn-guard.txt
 环境 | scheme 非 postgresql/postgres | 直接报错，不回落 SQLite | DatabaseUrlError，EXIT=1 | docs/checks/dsn-guard.txt
 环境 | 用例执行库 | PostgreSQL 16（表由 Alembic 建） | 38 passed | docs/checks/pytest-postgres16.txt
-环境 | SQLite 的角色 | 仅离线自检，非订单验证环境 | scripts/selfcheck.py --offline-sqlite | tests/reports/selfcheck.txt
+环境 | SQLite 的角色 | 仅离线自检，非订单验证环境 | scripts/selfcheck.py --offline-sqlite | docs/checks/offline-selfcheck-sqlite.txt
+环境 | 离线自检的建表方式 | 同一条 Alembic 迁移链（非 create_all） | 迁移在临时 SQLite 文件库上建出 5 张表，16 项 0 失败 | docs/checks/offline-selfcheck-sqlite.txt
+环境 | page_section_item.payload 在 SQLite 上的类型 | 通用 JSON（PostgreSQL 上为 jsonb） | 迁移用 JSON().with_variant(JSONB, postgresql) 一次覆盖两种方言 | docs/checks/offline-selfcheck-sqlite.txt

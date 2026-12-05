@@ -3,8 +3,9 @@
 数据库约定（订单统一技术约定）：验证环境是 PostgreSQL 16，连接串只从环境变量
 `SITE_DATABASE_URL` 读取。缺变量、或 scheme 不是 postgresql/postgres 时**直接报错**，
 不会静默回落到 SQLite —— 回落到 SQLite 会让「迁移链建表 + PostgreSQL 16 实跑」这件事
-悄悄失效。SQLite 只用于 `scripts/selfcheck.py` 的离线自检，那一处会显式传入连接串并
-在输出里标明它不是订单验证环境。
+悄悄失效。SQLite 只用于 `scripts/selfcheck.py` 的离线自检：那一处在临时目录建 SQLite
+文件库，**表结构同样由 alembic 迁移链建出**（不是 `create_all`），并在输出首行标明它
+不是订单验证环境。
 """
 
 from __future__ import annotations

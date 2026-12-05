@@ -11,8 +11,8 @@ MODE=postgresql16（订单验证环境，表结构由 alembic upgrade head 建�
 [PASS] AC1 clean degraded | expected=[] | actual=[]
 [PASS] events count | expected=3 | actual=3
 [PASS] event keys | expected=['cover_url', 'event_type', 'id', 'start_at', 'title'] | actual=['cover_url', 'event_type', 'id', 'start_at', 'title']
-[PASS] cache etag | expected=W/"..." | actual=W/"1bd798c99f342f0d"
+[PASS] cache etag | expected=W/"..." | actual=W/"a0c9e9fbec81c169"
 [PASS] cache control | expected=present | actual=public, max-age=60, stale-while-revalidate=30
-[PASS] last modified | expected=present | actual=Sat, 05 Dec 2026 11:00:35 GMT
+[PASS] last modified | expected=present | actual=Sat, 05 Dec 2026 11:34:13 GMT
 [PASS] conditional get | expected=304 | actual=304
 {"SUMMARY": {"checks": 16, "failures": 0, "mode": "postgresql16"}}

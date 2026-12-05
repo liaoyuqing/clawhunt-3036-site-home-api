@@ -44,5 +44,5 @@ tests/test_env_postgres.py::test_payload_column_is_jsonb PASSED          [ 94%]
 tests/test_env_postgres.py::test_site_page_unique_scope_version PASSED   [ 97%]
 tests/test_env_postgres.py::test_status_check_constraint_applies PASSED  [100%]
 
-============================= 38 passed in 45.57s =============================
+============================= 38 passed in 45.48s =============================
 EXIT=0

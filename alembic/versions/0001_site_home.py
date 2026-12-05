@@ -7,7 +7,8 @@ Create Date: 2026-12-04
 说明：
 - 业务表统一列 org_id / site_id / created_at / created_by / updated_at / deleted_at（软删除）；
 - site_page 用 (org_id, site_id, page_type, slug, version) 唯一，status 只允许 draft/published/archived；
-- page_section.payload 存卡片内容，JSON 在 PostgreSQL 16 上为 jsonb。
+- page_section.payload 存卡片内容：PostgreSQL 16 上落成 jsonb（`sa.JSON().with_variant(JSONB, "postgresql")`），
+  其他方言（例如离线自检用的 SQLite）落成通用 JSON —— 同一份迁移链能跑完，不用另开 `create_all` 分支。
 """
 
 from __future__ import annotations
@@ -70,7 +71,7 @@ def upgrade() -> None:
             "section_id", sa.String(36), sa.ForeignKey("page_section.id", ondelete="CASCADE"), nullable=False
         ),
         sa.Column("sort_order", sa.Integer(), nullable=False, server_default="0"),
-        sa.Column("payload", postgresql.JSONB(), nullable=False),
+        sa.Column("payload", sa.JSON().with_variant(postgresql.JSONB(), "postgresql"), nullable=False),
         *AUDIT_COLUMNS,
     )
     op.create_index("ix_page_section_item_section_sort", "page_section_item", ["section_id", "sort_order"])

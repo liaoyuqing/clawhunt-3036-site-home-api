@@ -6,7 +6,7 @@
 - 接口：`GET /api/site/home`
 - 技术栈：Python 3.11+ / FastAPI / SQLAlchemy 2 / Alembic / PostgreSQL 16（订单验证环境）
 - 验证环境：**PostgreSQL 16 + Alembic 迁移链建表**，全部用例在该库上执行，原始输出见 `docs/checks/`
-- SQLite 只用于没有数据库时的离线自检（`scripts/selfcheck.py --offline-sqlite`），**不是订单验证环境**
+- SQLite 只用于没有数据库时的离线自检（`scripts/selfcheck.py --offline-sqlite`），它**同样走 Alembic 迁移链建表**（不是 `create_all`），但不是订单验证环境
 - 交付物对应：接口代码、活动查询 mock 适配器、pytest 测试、OpenAPI 文档、本 README（含对接点）
 
 ## 一、依赖与运行环境
@@ -52,16 +52,19 @@ python -m app.cli report            # 打印区块数、降级项与序列化字
 `seed` 会先清空本组织/站点下的示例数据再写入，因此可以重复执行，不会因唯一键冲突失败；`report` 内部同样按「先重置再种子」的方式取数，清空后连续跑多次结果一致。
 
 建表命令里没有 `init-db`：表结构与 `alembic/versions/0001_site_home.py` 是同一份事实，重复一套
-`create_all` 只会让「表是不是迁移建的」无法回答。仓库不携带任何数据库文件，`.gitignore` 忽略
+`create_all` 只会让「表是不是迁移建的」无法回答。验收路径、`app.cli` 与离线自检三处都只走迁移链，仓库里不存在任何 `create_all` 建表代码。仓库不携带任何数据库文件，`.gitignore` 忽略
 `*.db` / `*.sqlite*`。
 
-没有可用的 PostgreSQL 时，可以跑离线自检（内存 SQLite，只自查行为面，**不覆盖迁移链**）：
+没有可用的 PostgreSQL 时，可以跑离线自检。它在临时目录建一个 SQLite **文件**库，并用**同一条 Alembic 迁移链**
+（`command.upgrade(cfg, "head")`）建表，因此连表结构这条路径也一起验到了；迁移里的
+`sa.JSON().with_variant(postgresql.JSONB(), "postgresql")` 在 SQLite 上落成通用 JSON，在 PostgreSQL 上落成 `jsonb`。
+脚本里没有任何 `create_all`，跑完删掉临时库文件。
 
 ```bash
 python scripts/selfcheck.py --offline-sqlite
 ```
 
-输出首行为 `MODE=offline-sqlite（离线自检，SQLite 内存库，不是订单验证环境，不覆盖 Alembic 迁移链）`。
+输出首行为 `MODE=offline-sqlite（离线自检：SQLite 文件库，表结构同样由 Alembic 迁移链建出，不是订单验证环境）`。
 
 ### 环境变量（配置只从环境变量读取，仓库内不含任何口令）
 
@@ -95,7 +98,7 @@ docs/openapi-home.yaml    对外接口契约
 docs/checks/ac-states.txt AC 状态对照（机器可读）
 docs/checks/postgres-16-select-version.txt  PostgreSQL 16 运行记录：select version() 原始输出
 docs/checks/pytest-postgres16.txt           PostgreSQL 16 运行记录：pytest 原始输出（raw）
-scripts/selfcheck.py      不依赖 pytest 的自检脚本（默认 PostgreSQL，--offline-sqlite 为离线自检）
+scripts/selfcheck.py      不依赖 pytest 的自检脚本（默认 PostgreSQL；--offline-sqlite 为离线自检，同样走迁移链建表）
 tests/                    pytest 用例（AC1 / AC2 / AC3 / 契约 / 验证环境）
 tests/reports/            各 AC 的实跑日志
 ```
@@ -190,7 +193,7 @@ app/services/activity.py
 | 验证环境 | 表由 Alembic 迁移建出、库为 PostgreSQL 16、payload 为 jsonb、缺 DSN 或非 PG 直接报错 | `tests/test_env_postgres.py`（11 条） | `docs/checks/pytest-postgres16.txt` |
 
 全部用例都跑在 PostgreSQL 16 上：`tests/conftest.py` 在会话开始时执行 `alembic upgrade head`，
-用例前 `TRUNCATE` 业务表，**没有任何 `create_all` 建表路径**。
+用例前 `TRUNCATE` 业务表，**没有任何 `create_all` 建表路径**；离线自检（`--offline-sqlite`）同样用迁移链在临时 SQLite 文件库上建表，只是不作为订单验证环境的证据。
 
 复跑单组用例（同样需要先导出 `SITE_DATABASE_URL`）：
 

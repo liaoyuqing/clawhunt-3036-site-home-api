@@ -5,8 +5,9 @@
 - **验证与部署**：PostgreSQL 16。表结构由 `alembic upgrade head` 建出（见
   `alembic/versions/0001_site_home.py`），应用不自行建表。连接串只从环境变量
   `SITE_DATABASE_URL` 读取，缺变量或非 PostgreSQL 直接报错，不回落 SQLite。
-- **离线自检**：`scripts/selfcheck.py` 显式传入 `sqlite+pysqlite:///:memory:`，
-  仅用于没有数据库时的快速自查，**不是订单验证环境**，也不覆盖迁移链。
+- **离线自检**：`scripts/selfcheck.py --offline-sqlite` 在临时目录建 SQLite **文件**库，
+  表结构同样由 `alembic upgrade head` 建出（同一份迁移链，payload 在该方言上落成通用 JSON），
+  仅用于没有数据库时的快速自查，**不是订单验证环境**。本模块不提供建表能力。
 """
 
 from __future__ import annotations

@@ -1,0 +1,29 @@
+Offline self-check record for order S4-SITE-007.
+Mode: --offline-sqlite. The database is a throw-away SQLite file in a temporary directory;
+its schema is created by the SAME Alembic migration chain (command.upgrade(cfg, head)),
+not by Base.metadata.create_all. SITE_DATABASE_URL is deliberately unset for this run.
+This is NOT the order verification environment (which is PostgreSQL 16); see
+docs/checks/postgres-16-select-version.txt and docs/checks/pytest-postgres16.txt.
+$ python scripts/selfcheck.py --offline-sqlite
+MODE=offline-sqlite（离线自检：SQLite 文件库，表结构同样由 Alembic 迁移链建出，不是订单验证环境）
+[PASS] AC1 status | expected=200 | actual=200
+[PASS] AC1 degraded | expected=['featured_events'] | actual=['featured_events']
+[PASS] AC1 value is null | expected=None | actual=None
+[PASS] AC2 draft leaked | expected=0 | actual=0
+[PASS] AC2 draft_only_block present | expected=False | actual=False
+[PASS] AC3 body bytes | expected=< 51200 | actual=27762
+[PASS] AC3 base64 | expected=0 | actual=0
+[PASS] AC3 html | expected=0 | actual=0
+[PASS] AC3 section order | expected=ascending | actual=['hero_banner', 'featured_events', 'highlight_stats', 'member_logos', 'resource_cards', 'policy_news', 'service_cases', 'partner_network', 'space_scenes']
+[PASS] AC1 clean degraded | expected=[] | actual=[]
+[PASS] events count | expected=3 | actual=3
+[PASS] event keys | expected=['cover_url', 'event_type', 'id', 'start_at', 'title'] | actual=['cover_url', 'event_type', 'id', 'start_at', 'title']
+[PASS] cache etag | expected=W/"..." | actual=W/"43bf37a6251107c3"
+[PASS] cache control | expected=present | actual=public, max-age=60, stale-while-revalidate=30
+[PASS] last modified | expected=present | actual=Sat, 05 Dec 2026 11:31:19 GMT
+[PASS] conditional get | expected=304 | actual=304
+{"SUMMARY": {"checks": 16, "failures": 0, "mode": "offline-sqlite"}}
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_site_home, 首页聚合读取所需的三张页面表与产业统计快照表
+EXIT=0
